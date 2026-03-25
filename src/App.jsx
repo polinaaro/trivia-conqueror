@@ -4,7 +4,7 @@ import Modal from './Modal'
 
 function App() {
   // state
-  const [zones, setZones] = useState(Array.from({ length: 96 }, (v, i) => {
+  const [zones, setZones] = useState(Array.from({ length: 2 }, (v, i) => {
     return {
       selected: false,
       owner: null
@@ -19,13 +19,24 @@ function App() {
   const [blueconter, setBluecounter] = useState(0)
   const [round, setRound] = useState("Exploration")
   const [charentities, setCharentities] = useState(["&quot;", "&#039;"])
+  const [winner, setWinner] = useState(null)
 
   useEffect(() => {
     let freezones = zones.filter((z) => z.owner == null)
     if (freezones.length == 0) {
-      setRound("Battle")
-      setRedcounter(zones.filter((z) => z.owner == "red").length)
-      setBluecounter(zones.filter((z) => z.owner == "blue").length)
+      let redzones = zones.filter((z) => z.owner == "red").length
+      let bluezones = zones.filter((z) => z.owner == "blue").length
+      if (redzones === zones.length){
+        setWinner("The winner is Red!")
+      }
+      else if (bluezones === zones.length){
+        setWinner("The winner is Blue!")
+      }
+      else {
+        setRound("Battle")
+        setRedcounter(redzones)
+        setBluecounter(bluezones)
+      }
     }
   }, [zones])
 
@@ -40,14 +51,18 @@ function App() {
         setAvailablezones(az => az + 1)
       }
       else {
-        if (availablezones > 0 && selectedzone.owner == null) {
-          if (turn == "Blue") {
-            selectedzone.selected = "blueselected"
-          }
-          else {
-            selectedzone.selected = "redselected"
+        if (availablezones > 0) {
+          if (round == "Exploration" && selectedzone.owner == null || round== "Battle")  {
+            if (turn == "Blue") {
+              selectedzone.selected = "blueselected"
+            }
+            else {
+              selectedzone.selected = "redselected"
+            }
+
           }
           setAvailablezones(az => az - 1)
+            
         }
       }
       return nextzones
@@ -118,7 +133,9 @@ function App() {
       <div className="container">
         <h2>Trivia Conqueror</h2>
         <h3>ROUND: {round}</h3>
-        <h5 className={turn}>{turn}'s turn</h5>
+        {
+          winner ? <h5>{winner}</h5> : <h5 className={turn}>{turn}'s turn</h5>
+        }
         <div data-turn={turn} id="zones">
           {
             zones.map((z, i) => {

@@ -1,6 +1,6 @@
 
 
-import { use, useEffect, useState, useSyncExternalStore } from 'react'
+import { useRef, useEffect, use, useState} from 'react'
 
 function Modal({ turn, setZones, setModalshowing, setAvailablezones, setTurn }) {
 
@@ -10,7 +10,9 @@ function Modal({ turn, setZones, setModalshowing, setAvailablezones, setTurn }) 
     const [selectedanswer, setSelectedanswer] = useState("")
     const [charentities, setCharentities] = useState(["&quot;", "&#039;"])
     const [lineclass, setLineclass] = useState("line")
-    let modaltimeout = null;
+    const [clicked, setClicked] = useState(false)
+    let modaltimeout = useRef(null);
+    
 
     useEffect(() => {
         data && setButtons(() => {
@@ -25,9 +27,6 @@ function Modal({ turn, setZones, setModalshowing, setAvailablezones, setTurn }) 
     
     useEffect(() => {
         console.log("15");
-        modaltimeout = setTimeout(() => {
-            setModalshowing(false)
-        }, 15000)
         fetch('https://opentdb.com/api.php?amount=1&difficulty=easy&type=multiple')
             .then(response => response.json())
             .then(data => setData(() => {
@@ -41,10 +40,33 @@ function Modal({ turn, setZones, setModalshowing, setAvailablezones, setTurn }) 
             }))
     }, [])
 
+    useEffect(() =>{
+        const duration = clicked ? 2000 : 10000
+        console.log(duration)
+        modaltimeout.current = setTimeout(() => {
+        setModalshowing(false)
+           setAnswerclass(null)
+            setSelectedanswer("")
+            setAvailablezones(8)
+            clearTimeout(modaltimeout)
+            setTurn((t) => {
+                let nextturn = t
+                if (t == "Red") {
+                    nextturn = "Blue"
+                }
+                else {
+                    nextturn = "Red"
+                }
+                return nextturn
+            })
+        }, duration)
+        return () => clearTimeout(modaltimeout.current)
+    },[clicked])
 
     function handleAnswer(answer) {
         setSelectedanswer(answer)
         setLineclass("line hide")
+        setClicked(true)
         if (answer == data.correct_answer) {
             setAnswerclass("green")
             setZones((zones) => {
@@ -73,24 +95,10 @@ function Modal({ turn, setZones, setModalshowing, setAvailablezones, setTurn }) 
             })
         }
 
-        setTimeout(() => {
-            setAnswerclass(null)
-            setSelectedanswer("")
-            setModalshowing(false)
-            setAvailablezones(8)
-            clearTimeout(modaltimeout)
-            setTurn((t) => {
-                let nextturn = t
-                if (t == "Red") {
-                    nextturn = "Blue"
-                }
-                else {
-                    nextturn = "Red"
-                }
-                return nextturn
-            })
+        // setTimeout(() => {
+        //  
 
-        }, 2000)
+        // }, 2000)
     }
 
     return (
