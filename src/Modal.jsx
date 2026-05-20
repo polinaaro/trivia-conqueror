@@ -1,8 +1,8 @@
 
 
-import { useRef, useEffect, use, useState} from 'react'
+import { useRef, useEffect, use, useState } from 'react'
 
-function Modal({ turn, setZones, setModalshowing, setAvailablezones, setTurn }) {
+function Modal({ winner, round, setBattlecounter, turn, setZones, setModalshowing, setAvailablezones, setTurn }) {
 
     const [data, setData] = useState(null)
     const [buttons, setButtons] = useState([])
@@ -11,8 +11,9 @@ function Modal({ turn, setZones, setModalshowing, setAvailablezones, setTurn }) 
     const [charentities, setCharentities] = useState(["&quot;", "&#039;"])
     const [lineclass, setLineclass] = useState("line")
     const [clicked, setClicked] = useState(false)
+
     let modaltimeout = useRef(null);
-    
+
 
     useEffect(() => {
         data && setButtons(() => {
@@ -22,9 +23,9 @@ function Modal({ turn, setZones, setModalshowing, setAvailablezones, setTurn }) 
             })
             return answers
         })
-        
+
     }, [data])
-    
+
     useEffect(() => {
         console.log("15");
         fetch('https://opentdb.com/api.php?amount=1&difficulty=easy&type=multiple')
@@ -32,22 +33,53 @@ function Modal({ turn, setZones, setModalshowing, setAvailablezones, setTurn }) 
             .then(data => setData(() => {
                 // data.results[0]
                 let nextdata = data.results[0]
-                nextdata.question = nextdata.question.replace("&quot;", '"')
-                nextdata.question = nextdata.question.replace("&#039;", '"')
+                nextdata.question = nextdata.question.replaceAll("&quot;", "'")
+                nextdata.question = nextdata.question.replaceAll("&#039;", "'")
+                nextdata.question = nextdata.question.replaceAll("&amp;", "&")
+                nextdata.question = nextdata.question.replaceAll("&ldquo;", '"')
+                nextdata.question = nextdata.question.replaceAll("&rdquo;", '"')
+                nextdata.question = nextdata.question.replaceAll("&lsquo;", "`")
+                nextdata.question = nextdata.question.replaceAll("&rsquo;", "`")
+                nextdata.question = nextdata.question.replaceAll("&hellip;", "...")
+                nextdata.question = nextdata.question.replaceAll("&eacute;", "é")
+                nextdata.question = nextdata.question.replaceAll("&aacute;", "á")
+                nextdata.question = nextdata.question.replaceAll("&oacute;", "ó")
+                nextdata.question = nextdata.question.replaceAll("&iacute;", "í")
+                nextdata.question = nextdata.question.replaceAll("&uacute;", "ú")
+                nextdata.question = nextdata.question.replaceAll("&ntilde;", "ñ")
+                nextdata.correct_answer = nextdata.correct_answer.replaceAll("&quot;", "'")
+                nextdata.correct_answer = nextdata.correct_answer.replaceAll("&#039;", "'")
                 // console.log(nextdata);
 
                 return nextdata
             }))
+        setLineclass("line hide")
     }, [])
 
-    useEffect(() =>{
+
+    useEffect(() => {
         const duration = clicked ? 2000 : 10000
         console.log(duration)
         modaltimeout.current = setTimeout(() => {
-        setModalshowing(false)
-           setAnswerclass(null)
+            setModalshowing(false)
+            setZones((zones) =>{
+                let nextzones = [...zones]
+                nextzones.map(zone =>{
+                    if(zone.selected){
+                        zone.selected = false
+                    }
+                })
+                return nextzones
+            })
+            setBattlecounter((bc) => bc + 1)
+            setAnswerclass(null)
             setSelectedanswer("")
-            setAvailablezones(8)
+            if (winner) {
+                setAvailablezones(0)
+            }
+            else {
+                setAvailablezones(8)
+            }
             clearTimeout(modaltimeout)
             setTurn((t) => {
                 let nextturn = t
@@ -61,11 +93,10 @@ function Modal({ turn, setZones, setModalshowing, setAvailablezones, setTurn }) 
             })
         }, duration)
         return () => clearTimeout(modaltimeout.current)
-    },[clicked])
+    }, [clicked])
 
     function handleAnswer(answer) {
         setSelectedanswer(answer)
-        setLineclass("line hide")
         setClicked(true)
         if (answer == data.correct_answer) {
             setAnswerclass("green")
@@ -74,11 +105,9 @@ function Modal({ turn, setZones, setModalshowing, setAvailablezones, setTurn }) 
                 nextzones.map(el => {
                     if (el.selected == "redselected") {
                         el.owner = "red"
-                        el.selected = false
                     }
                     if (el.selected == "blueselected") {
                         el.owner = "blue"
-                        el.selected = false
                     }
                 })
                 return nextzones
@@ -86,13 +115,6 @@ function Modal({ turn, setZones, setModalshowing, setAvailablezones, setTurn }) 
         }
         else {
             setAnswerclass("red")
-            setZones((zones) => {
-                let nextzones = [...zones]
-                nextzones.map(el => {
-                    el.selected = false
-                })
-                return nextzones
-            })
         }
 
         // setTimeout(() => {
